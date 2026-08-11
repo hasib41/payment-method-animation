@@ -1,0 +1,31 @@
+{
+  "name": "payment-method-animation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A payment checkout where the card is the form: it embosses as you type, turns over for the CVC, and flies to the middle of the panel to be authorised. Zero dependencies.",
+  "keywords": [
+    "checkout",
+    "credit-card",
+    "payment-form",
+    "animation",
+    "css",
+    "vanilla-js",
+    "accessibility"
+  ],
+  "license": "MIT",
+  "author": "Hasib",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hasib41/payment-method-animation.git"
+  },
+  "homepage": "https://hasib41.github.io/payment-method-animation/",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

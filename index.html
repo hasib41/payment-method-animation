@@ -1,0 +1,407 @@
+<!doctype html>
+<!--
+  SABLE — a payment checkout where the card is the form.
+
+  Everything you type lands on a real card sitting in the left pane: the name
+  embosses, the digits flip into their groups, the scheme mark resolves itself
+  from the first digits you enter, and touching the CVC field turns the card
+  over so the number you are being asked for is the one facing you.
+
+  Press Pay and the form gets out of the way — the card flies to the middle of
+  the panel, grows, and takes a sweep of light across its face while the
+  authorisation runs. Then it answers: gold while it is thinking, green when the
+  bank approves, red when it doesn't.
+
+  Underneath it is a real payment form. Luhn, a genuine expiry check, scheme
+  detection with per-scheme grouping and CVC length, caret-safe formatting,
+  the correct autocomplete tokens, a live region for every outcome, reserved
+  space for every error message so nothing ever jumps, a reduced-motion path
+  that lands every state without a move, and a form that still works with
+  JavaScript off.
+
+  Zero dependencies. Transform and opacity only.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Method Animation — the checkout where the card is the form</title>
+  <meta name="description" content="A payment checkout whose credit card reacts to every keystroke, turns over for the CVC, and flies to the centre of the panel to be authorised." />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Payment Method Animation — the checkout where the card is the form" />
+  <meta property="og:description" content="Type and it embosses. Reach for the CVC and it turns over. Press Pay and it flies to the middle of the panel to be authorised." />
+  <!-- og:image must be absolute — scrapers don't resolve relative URLs. -->
+  <meta property="og:url" content="https://hasib41.github.io/payment-method-animation/" />
+  <meta property="og:image" content="https://hasib41.github.io/payment-method-animation/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="room" aria-hidden="true"></div>
+
+  <main class="stage">
+    <!-- The page says what the thing IS. SABLE stays the issuer brand inside
+         the checkout, not the headline. -->
+    <header class="masthead">
+      <p class="masthead__eyebrow">Zero dependencies · Vanilla JS</p>
+      <h1 class="masthead__title">Payment Method<br /><span class="masthead__accent">Animation</span></h1>
+    </header>
+
+    <!--
+      One data-phase on .checkout is the single source of truth for the whole
+      panel: idle → authorising → approved | declined. app.js derives it;
+      app.css draws it. Nothing else in this file knows what a phase is.
+    -->
+    <section class="checkout" data-checkout data-phase="idle">
+
+      <!-- ————————————————————————————————————————————————————————
+           The bar. Stays put through every phase, the way a real
+           checkout's chrome does.
+      ————————————————————————————————————————————————————————— -->
+      <header class="bar">
+        <p class="brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 2.6 20.4 7v10L12 21.4 3.6 17V7L12 2.6Z" />
+              <path d="M12 7.4 16.4 10v4L12 16.6 7.6 14v-4L12 7.4Z" />
+            </svg>
+          </span>
+          <span class="brand__name">SABLE</span>
+          <span class="brand__word">CHECKOUT</span>
+        </p>
+
+        <ol class="steps">
+          <li class="step step--done">
+            <span class="step__dot" aria-hidden="true">
+              <svg viewBox="0 0 16 16" focusable="false"><path d="M3.6 8.3 6.5 11.2 12.4 5" pathLength="1" /></svg>
+            </span>
+            <span class="step__name">Your bag</span>
+          </li>
+          <li class="step step--done">
+            <span class="step__dot" aria-hidden="true">
+              <svg viewBox="0 0 16 16" focusable="false"><path d="M3.6 8.3 6.5 11.2 12.4 5" pathLength="1" /></svg>
+            </span>
+            <span class="step__name">Delivery</span>
+          </li>
+          <li class="step step--now" aria-current="step">
+            <span class="step__dot" aria-hidden="true">3</span>
+            <span class="step__name">Payment</span>
+          </li>
+        </ol>
+      </header>
+
+      <div class="panes">
+
+        <!-- ————————————————————————————————————————————————————————
+             LEFT · the card. Decorative: every value on its face is
+             also in a labelled input two inches to the right.
+        ————————————————————————————————————————————————————————— -->
+        <div class="pane pane--stage" data-tiltzone>
+
+          <!-- The slot is the layout box and is never transformed, so the
+               flight can be measured off it no matter how the card is
+               currently tilted, flipped or scaled. -->
+          <div class="card-slot" data-slot aria-hidden="true">
+            <div class="card" data-card>
+
+              <!-- inside .card, so the halo travels with it -->
+              <span class="glow glow--wait"></span>
+              <span class="glow glow--ok"></span>
+              <span class="glow glow--no"></span>
+
+              <div class="card__tilt">
+                <div class="card__inner">
+
+                  <!-- front -->
+                  <div class="card__face card__face--front">
+                    <span class="card__wash"></span>
+                    <span class="card__guilloche"></span>
+                    <span class="card__spec"></span>
+                    <span class="card__sheen"></span>
+                    <span class="card__sweep"></span>
+
+                    <div class="card__top">
+                      <!-- A real EMV module: eight contacts around a wider
+                           centre pad, on brushed steel rather than gold, which
+                           is what a white card is actually fitted with. -->
+                      <svg class="chip" viewBox="0 0 44 34" focusable="false">
+                        <defs>
+                          <linearGradient id="steel" x1=".05" y1="0" x2=".95" y2="1">
+                            <stop offset="0" stop-color="#f7f9fc" />
+                            <stop offset=".34" stop-color="#cdd5e1" />
+                            <stop offset=".68" stop-color="#a3aebf" />
+                            <stop offset="1" stop-color="#7d8899" />
+                          </linearGradient>
+                        </defs>
+                        <rect x=".7" y=".7" width="42.6" height="32.6" rx="5.4" fill="url(#steel)" />
+                        <!-- the milled bevel: bright along the lit edges, dark along the shaded -->
+                        <path d="M6 1.2h32.4a4.8 4.8 0 0 1 4.8 4.8" fill="none"
+                              stroke="rgba(255,255,255,.72)" stroke-width="1.3" stroke-linecap="round" />
+                        <path d="M1.2 6v22a4.8 4.8 0 0 0 4.8 4.8h32" fill="none"
+                              stroke="rgba(22,36,74,.30)" stroke-width="1.2" stroke-linecap="round" />
+                        <rect x=".7" y=".7" width="42.6" height="32.6" rx="5.4" fill="none" stroke="rgba(22,36,74,.48)" stroke-width="1" />
+                        <g stroke="rgba(22,36,74,.55)" stroke-width="1.25" fill="none" stroke-linecap="round">
+                          <path d="M14.2 1.4v31.2M29.8 1.4v31.2" />
+                          <path d="M1.4 11.6h12.8M29.8 11.6h12.8M1.4 22.4h12.8M29.8 22.4h12.8" />
+                        </g>
+                        <rect x="14.2" y="11.6" width="15.6" height="10.8" rx="2"
+                              fill="rgba(255,255,255,.28)" stroke="rgba(22,36,74,.55)" stroke-width="1.25" />
+                        <!-- the specular the contact plate catches -->
+                        <path d="M3.2 3.2h8.2v2H3.2z" fill="rgba(255,255,255,.66)" />
+                        <path d="M17.2 13.4h9.4v1.6h-9.4z" fill="rgba(255,255,255,.5)" />
+                      </svg>
+
+                      <svg class="wave" viewBox="0 0 20 22" focusable="false">
+                        <path d="M4 4.4a10 10 0 0 1 0 13.2M8.6 1.6a15.5 15.5 0 0 1 0 18.8M.4 7.6a5 5 0 0 1 0 6.8" />
+                      </svg>
+
+                      <span class="card__issuer">
+                        <span class="card__issuer-name">SABLE</span>
+                        <span class="card__tier">RESERVE</span>
+                      </span>
+                    </div>
+
+                    <!-- The resting face, so the card still reads as a card with
+                         JavaScript off. app.js takes over this pool of spans. -->
+                    <p class="pan" data-pan>
+                      <span class="pan__group"><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span></span>
+                      <span class="pan__group"><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span></span>
+                      <span class="pan__group"><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span></span>
+                      <span class="pan__group"><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span><span class="pan__ch pan__ch--dim">•</span></span>
+                    </p>
+
+                    <div class="card__bottom">
+                      <span class="card__cell">
+                        <span class="card__key">Cardholder</span>
+                        <span class="card__val" data-face-name>YOUR NAME</span>
+                      </span>
+                      <span class="card__cell card__cell--exp">
+                        <span class="card__key">Expires</span>
+                        <span class="card__val" data-face-exp>••/••</span>
+                      </span>
+                      <span class="scheme scheme--oncard" data-face-scheme data-scheme=""></span>
+                    </div>
+                  </div>
+
+                  <!-- back -->
+                  <div class="card__face card__face--back">
+                    <span class="card__wash"></span>
+                    <span class="card__sheen"></span>
+                    <span class="card__stripe"></span>
+                    <div class="card__sigrow">
+                      <span class="card__sig"></span>
+                      <span class="card__cvc" data-face-cvc>•••</span>
+                    </div>
+                    <p class="card__fine">
+                      This card is issued by Sable Financial pursuant to a licence. Use is subject to the
+                      cardholder agreement. If found, return to any Sable branch.
+                    </p>
+                    <span class="scheme scheme--onback" data-back-scheme data-scheme=""></span>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- What you are paying for lives beside what you are paying WITH,
+               and on the left, which is where a checkout puts it. -->
+          <div class="order" data-fade>
+            <p class="order__title">Your order</p>
+            <ul class="order__list">
+              <li class="order__row">
+                <span class="order__name">Reserve membership
+                  <em class="order__meta">Annual · renews Aug 2027</em>
+                </span>
+                <span class="order__price">$1,180.00</span>
+              </li>
+              <li class="order__row">
+                <span class="order__name">Priority delivery</span>
+                <span class="order__price order__price--free">Included</span>
+              </li>
+              <li class="order__row">
+                <span class="order__name">Estimated tax</span>
+                <span class="order__price">$68.00</span>
+              </li>
+            </ul>
+            <p class="order__total">
+              <span>Total due today</span>
+              <b>$1,248<span class="order__cents">.00</span></b>
+            </p>
+          </div>
+
+          <!-- The verdict rides under the flown card. JS parks it with one
+               custom property so it sits the same distance below the card in
+               every viewport. -->
+          <div class="result" data-result inert>
+            <span class="result__spin"></span>
+            <svg class="result__tick" viewBox="0 0 44 44" focusable="false">
+              <circle cx="22" cy="22" r="19" pathLength="1" />
+              <path d="M13.5 22.6 19.4 28.5 30.5 16.4" pathLength="1" />
+            </svg>
+            <svg class="result__cross" viewBox="0 0 44 44" focusable="false">
+              <circle cx="22" cy="22" r="19" pathLength="1" />
+              <path d="M15.5 15.5 28.5 28.5M28.5 15.5 15.5 28.5" pathLength="1" />
+            </svg>
+            <p class="result__say" data-result-say></p>
+            <p class="result__sub" data-result-sub></p>
+            <button class="result__again" type="button" data-again>Run it again</button>
+          </div>
+        </div>
+
+        <!-- ————————————————————————————————————————————————————————
+             RIGHT · the form. A plain, complete card form.
+        ————————————————————————————————————————————————————————— -->
+        <div class="pane pane--form" data-formpane>
+          <form class="form" data-form novalidate>
+            <h2 class="form__title">Payment details</h2>
+            <p class="form__sub">Enter your card to complete the transaction.</p>
+
+            <div class="field" data-field="name">
+              <label class="field__label" for="cc-name">Cardholder name</label>
+              <span class="field__box">
+                <svg class="field__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <circle cx="10" cy="6.6" r="3.1" />
+                  <path d="M3.8 16.6c.6-3.2 3.1-4.8 6.2-4.8s5.6 1.6 6.2 4.8" />
+                </svg>
+                <input class="field__input" id="cc-name" name="name" type="text"
+                       autocomplete="cc-name" spellcheck="false" enterkeyhint="next"
+                       placeholder="A. Hasib" maxlength="26"
+                       aria-describedby="err-name" />
+              </span>
+              <p class="field__err" id="err-name" data-err="name">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <circle cx="8" cy="8" r="6.6" /><path d="M8 4.9v3.6" /><circle cx="8" cy="11.1" r=".95" />
+                </svg>
+                <span data-err-text="name"></span>
+              </p>
+            </div>
+
+            <div class="field" data-field="number">
+              <label class="field__label" for="cc-number">Card number</label>
+              <span class="field__box">
+                <svg class="field__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <rect x="2.2" y="4.4" width="15.6" height="11.2" rx="2.2" />
+                  <path d="M2.2 8.4h15.6" />
+                </svg>
+                <input class="field__input field__input--pan" id="cc-number" name="number" type="text"
+                       autocomplete="cc-number" inputmode="numeric" spellcheck="false" enterkeyhint="next"
+                       placeholder="4242 4242 4242 4242"
+                       aria-describedby="err-number" />
+                <span class="scheme scheme--infield" data-field-scheme data-scheme=""></span>
+              </span>
+              <p class="field__err" id="err-number" data-err="number">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <circle cx="8" cy="8" r="6.6" /><path d="M8 4.9v3.6" /><circle cx="8" cy="11.1" r=".95" />
+                </svg>
+                <span data-err-text="number"></span>
+              </p>
+            </div>
+
+            <div class="pair">
+              <div class="field" data-field="exp">
+                <label class="field__label" for="cc-exp">Expiry date</label>
+                <span class="field__box">
+                  <svg class="field__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <rect x="3" y="4.4" width="14" height="12.2" rx="2.2" />
+                    <path d="M3 8.2h14M6.8 2.6v3.2M13.2 2.6v3.2" />
+                  </svg>
+                  <input class="field__input" id="cc-exp" name="exp" type="text"
+                         autocomplete="cc-exp" inputmode="numeric" spellcheck="false" enterkeyhint="next"
+                         placeholder="MM / YY" maxlength="7"
+                         aria-describedby="err-exp" />
+                </span>
+                <p class="field__err" id="err-exp" data-err="exp">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <circle cx="8" cy="8" r="6.6" /><path d="M8 4.9v3.6" /><circle cx="8" cy="11.1" r=".95" />
+                  </svg>
+                  <span data-err-text="exp"></span>
+                </p>
+              </div>
+
+              <div class="field" data-field="cvc">
+                <label class="field__label" for="cc-cvc">CVC<span class="field__hint" data-cvc-hint> · back of card</span></label>
+                <span class="field__box">
+                  <svg class="field__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <rect x="4" y="8.6" width="12" height="8" rx="2" />
+                    <path d="M7.2 8.6V6.4a2.8 2.8 0 0 1 5.6 0v2.2" />
+                  </svg>
+                  <input class="field__input" id="cc-cvc" name="cvc" type="text"
+                         autocomplete="cc-csc" inputmode="numeric" spellcheck="false" enterkeyhint="go"
+                         placeholder="•••" maxlength="4"
+                         aria-describedby="err-cvc" />
+                </span>
+                <p class="field__err" id="err-cvc" data-err="cvc">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <circle cx="8" cy="8" r="6.6" /><path d="M8 4.9v3.6" /><circle cx="8" cy="11.1" r=".95" />
+                  </svg>
+                  <span data-err-text="cvc"></span>
+                </p>
+              </div>
+            </div>
+
+            <label class="save">
+              <input type="checkbox" name="save" checked />
+              <span class="save__box" aria-hidden="true">
+                <svg viewBox="0 0 16 16" focusable="false"><path d="M3.6 8.3 6.5 11.2 12.4 5" pathLength="1" /></svg>
+              </span>
+              <span class="save__text">Save this card for next time
+                <em class="save__note">Stored by Sable, never by the merchant</em>
+              </span>
+            </label>
+
+            <button class="pay" type="submit" data-pay>
+              <span class="pay__gloss" aria-hidden="true"></span>
+              <svg class="pay__lock" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <rect x="3.2" y="7" width="9.6" height="7" rx="1.9" />
+                <path d="M5.7 7V5.2a2.3 2.3 0 0 1 4.6 0V7" />
+              </svg>
+              <span class="pay__label">Pay $1,248.00</span>
+              <svg class="pay__arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M3.6 10h12.8M11.2 5.2 16.4 10l-5.2 4.8" />
+              </svg>
+            </button>
+
+            <!-- The three assurances a payment form owes you, on one line
+                 instead of three competing blocks. -->
+            <ul class="assure">
+              <li class="assure__item">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M8 1.6 13.4 3.5v4.2c0 3.2-2.2 5.7-5.4 6.7-3.2-1-5.4-3.5-5.4-6.7V3.5L8 1.6Z" />
+                </svg>
+                PCI-DSS Level 1
+              </li>
+              <li class="assure__item">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <rect x="3" y="7" width="10" height="7" rx="1.8" />
+                  <path d="M5.6 7V5.2a2.4 2.4 0 0 1 4.8 0V7" />
+                </svg>
+                256-bit TLS
+              </li>
+              <li class="assure__item assure__item--wide">Sable never stores your CVC</li>
+            </ul>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">
+      <span class="hint__say">Type a card. Reach for the CVC.</span>
+      <span class="hint__creds">
+        <button class="hint__b" type="button" data-fill="4242424242424242">4242 4242 4242 4242 approves</button>
+        <button class="hint__b" type="button" data-fill="4000000000000002">4000 0000 0000 0002 declines</button>
+      </span>
+    </p>
+  </main>
+
+  <p class="sr-only" role="status" aria-live="polite" data-live></p>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
